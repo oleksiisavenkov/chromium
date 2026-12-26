@@ -23,8 +23,11 @@ class BackwardCompatibilityChecker:
     result = self._cache.get(key)
     if result is None:
       # Ensure that the type of two types are compatible before doing more work.
-      if isinstance(new_kind, type(old_kind)) or (
-        mojom.IsMapKind(new_kind) and mojom.IsMapKind(old_kind)
+      if (
+        type(new_kind) is type(old_kind)
+        or (mojom.IsMapKind(new_kind) and mojom.IsMapKind(old_kind))
+      ) and getattr(new_kind, 'is_nullable', False) == getattr(
+        old_kind, 'is_nullable', False
       ):
         # Assume they're compatible at first to effectively ignore recursive
         # checks between these types, e.g. if both kinds are a struct or union

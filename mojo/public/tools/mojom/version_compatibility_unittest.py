@@ -199,7 +199,7 @@ class VersionCompatibilityTest(MojomParserTestCase):
       'struct S { string a; [MinVersion=2] string? b; };',
     )
 
-  def testStructFieldTypeChange(self):  # noqa: F811
+  def testStructFieldTypeDefinitionChange(self):
     """If a struct field's own type definition changes, the containing struct
     is backward-compatible if and only if the field type's change is
     backward-compatible."""
@@ -370,7 +370,7 @@ class VersionCompatibilityTest(MojomParserTestCase):
       'union U { string a; [MinVersion=2] string b; };',
     )
 
-  def testUnionFieldTypeChange(self):  # noqa: F811
+  def testUnionFieldTypeDefinitionChange(self):
     """If a union field's own type definition changes, the containing union
     is backward-compatible if and only if the field type's change is
     backward-compatible."""
@@ -664,3 +664,27 @@ class VersionCompatibilityTest(MojomParserTestCase):
       'interface F { A([Unverified] int32 x, [Unverified] string s); };',
       'interface F { A(int32 x, string s); };',
     )
+
+  def testNullabilityChange(self):
+    """Adding or removing '?' on an existing field breaks
+    backward-compatibility, including inside containers."""
+    definitions = (
+      'struct T {}; union U { int32 x; }; enum E { kA }; interface I {}; '
+    )
+    types = (
+      'T',
+      'U',
+      'E',
+      'array<int32>',
+      'pending_remote<I>',
+      'pending_receiver<I>',
+      'pending_associated_remote<I>',
+      'pending_associated_receiver<I>',
+    )
+    for t in types:
+      for template in ('%s', 'array<%s>', 'map<int32, %s>'):
+        plain = definitions + 'struct S { %s f; };' % (template % t)
+        optional = definitions + 'struct S { %s f; };' % (template % (t + '?'))
+        with self.subTest(kind=template % t):
+          self.assertNotBackwardCompatible(plain, optional)
+          self.assertNotBackwardCompatible(optional, plain)
